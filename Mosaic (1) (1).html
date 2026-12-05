@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mosaic</title>
+<style>
+:root{--bg:#f2f5f7;--fg:#1c2530;--mut:#66727f;--ln:#d9e0e6;--ac:#1f6f78;--acf:#fff;--card:#fff;--bad:#a8402a;--t1:#1f6f78;--t2:#d9a441;--t3:#6a7fb5;--t4:#c4655a;color-scheme:light dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12171c;--fg:#e8edf1;--mut:#97a3ae;--ln:#2b343c;--ac:#59b3bc;--acf:#0b1114;--card:#1a2127;--bad:#e8856f}}
+:root[data-theme="dark"]{--bg:#12171c;--fg:#e8edf1;--mut:#97a3ae;--ln:#2b343c;--ac:#59b3bc;--acf:#0b1114;--card:#1a2127;--bad:#e8856f}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:640px;margin:0 auto;padding:20px 16px 48px}
+h1{font:600 28px/1.2 Georgia,"Iowan Old Style",serif;margin:8px 0 16px}
+h2{font-size:17px;margin:22px 0 8px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600;letter-spacing:.02em;margin-bottom:28px}
+.logo{display:grid;grid-template-columns:10px 10px;gap:2px}.logo i{width:10px;height:10px;border-radius:2px}
+.logo i:nth-child(1){background:var(--t1)}.logo i:nth-child(2){background:var(--t2)}.logo i:nth-child(3){background:var(--t3)}.logo i:nth-child(4){background:var(--t4)}
+.mut{color:var(--mut)}.sm{font-size:14px}.err{color:var(--bad);font-size:14px;margin:6px 0}
+input,textarea,select,button{font:inherit;color:inherit}
+input,textarea,select{width:100%;padding:10px 12px;background:var(--card);border:1px solid var(--ln);border-radius:8px;margin:4px 0 10px}
+textarea{resize:vertical}
+input[type=checkbox]{width:auto;margin:0 10px 0 0}
+label{font-size:14px;color:var(--mut)}
+button{background:var(--card);border:1px solid var(--ln);border-radius:8px;padding:9px 14px;min-height:42px;cursor:pointer}
+.btn{background:var(--ac);color:var(--acf);border-color:var(--ac);font-weight:600}
+.chip{font-size:14px;padding:6px 12px;border-radius:999px;min-height:0;margin:0 6px 8px 0;color:var(--mut)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0}
+.grow{flex:1;min-width:0}
+.card,.box,.item{background:var(--card);border:1px solid var(--ln);border-radius:10px;padding:12px 14px;margin:10px 0}
+.item{display:flex;gap:8px;align-items:center;padding:10px 12px}.item.done b{text-decoration:line-through;color:var(--mut)}
+.tag{font-size:12px;background:var(--t2);color:#222;border-radius:4px;padding:1px 6px;margin-left:6px}
+.top{display:flex;justify-content:space-between;align-items:baseline;padding:14px 16px 0;max-width:640px;margin:0 auto}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:12px 16px 0;max-width:640px;margin:0 auto}
+.tab{white-space:nowrap;border-radius:999px;font-size:14px;padding:6px 14px;min-height:0}
+.tab.on{background:var(--ac);color:var(--acf);border-color:var(--ac)}
+.banner{max-width:608px;margin:12px auto 0;background:var(--card);border-left:4px solid var(--t2);padding:8px 12px;font-size:14px;border-radius:6px}
+.stack label{display:block}
+.scroll{overflow-x:auto}table{border-collapse:collapse;font-size:13px}td,th{border:1px solid var(--ln);padding:4px 8px;text-align:left;white-space:nowrap}
+.pick{display:flex;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--ln)}
+details>summary{cursor:pointer;margin:6px 0}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.tile{text-align:left;border-left:4px solid var(--t1);padding:14px 12px;border-radius:8px}
+</style></head><body><div id="app" class="wrap"></div>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let mem=null;
+const store={get(){try{return JSON.parse(localStorage.getItem('mosaic:v1'))}catch(e){return mem}},set(v){mem=v;try{localStorage.setItem('mosaic:v1',JSON.stringify(v))}catch(e){}}};
+let S=store.get()||{app:null,data:{}};if(!S.data)S.data={};
+const save=()=>store.set(S);
+const D=m=>S.data[m]||(S.data[m]=[]);
+const ui={step:'home',text:'',q:{},f:{},tab:null,open:null,plq:'',panel:null};
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const today=()=>ymd(new Date());
+const addDays=(s,n)=>{const[y,m,d]=s.split('-').map(Number);return ymd(new Date(y,m-1,d+n))};
+const nowL=()=>{const d=new Date();return ymd(d)+'T'+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const sched=a=>[3,7,14].map(d=>({d,due:addDays(a,d),done:false}));
+
+/* ---------- module catalogue ---------- */
+const T={
+songs:{name:'Songs',desc:'Your song library. Search by title or artist, filter by genre or mood.',fields:[['title','Title',1],['artist','Artist'],['album','Album'],['genre','Genre'],['mood','Mood']],primary:'title',filter:['genre','mood']},
+reminders:{name:'Reminders',desc:'Reminders show inside Mosaic when they are due. They are not phone notifications.',fields:[['title','Reminder',1],['playlist','Playlist',0,'playlist'],['when','When',1,'datetime-local']],primary:'title',check:1,dueField:'when',sort:'when'},
+tasks:{name:'Tasks',desc:'A simple task list with optional due dates.',fields:[['title','Task',1],['due','Due date',0,'date']],primary:'title',check:1,dueField:'due'},
+notes:{name:'Notes',desc:'Study notes sorted by subject.',fields:[['title','Title',1],['subject','Subject'],['body','Note',0,'long']],primary:'title',filter:['subject']},
+inventory:{name:'Inventory',desc:'Items you keep in stock.',fields:[['item','Item',1],['quantity','Quantity',0,'number'],['price','Price',0,'number'],['supplier','Supplier']],primary:'item'},
+sales:{name:'Sales',desc:'Record each sale and see the total.',fields:[['date','Date',1,'date'],['item','Item',1],['qty','Quantity',0,'number'],['amount','Amount',0,'number']],primary:'item',sum:'amount'},
+customers:{name:'Customers',desc:'People you sell to.',fields:[['name','Name',1],['phone','Phone'],['notes','Notes',0,'long']],primary:'name'}
+};
+const MF=[['question','Question',1,'long'],['subject','Subject'],['correct','Correct answer'],['mine','My wrong answer'],['similar','Similar practice question'],['added','Date added',0,'date']];
+const M={...Object.fromEntries(Object.entries(T).map(([k,v])=>[k,{name:v.name,desc:v.desc}])),
+playlists:{name:'Playlists',desc:'Build playlists from your songs.'},
+mistakes:{name:'Mistakes',desc:'Record wrong answers and review them on day 3, 7 and 14.'}};
+
+/* ---------- problem recognition (rule-based, not AI) ---------- */
+const TYPES=[
+{id:'music',dom:'personal',label:'Music organisation',name:'My Music Space',kw:['song','music','playlist','artist','album','tune'],mods:['songs','playlists','reminders'],obj:['songs','playlists','artists','genres'],data:['title','artist','genre or mood','playlist membership'],tip:'A spreadsheet of songs'},
+{id:'practice',dom:'student',label:'Question practice and mistake review',name:'Mistake Notebook',kw:['mistake','wrong','incorrect','revis','question','practi','exam','quiz','mcq','nda'],mods:['mistakes'],obj:['questions','mistakes','review dates'],data:['question','correct answer','date added','review schedule'],min:'moderate',why:'Reviewing mistakes on day 3, 7 and 14 needs dates and a review queue, so a plain list is not enough. One focused module covers it.'},
+{id:'notes',dom:'student',label:'Notes organisation',name:'Study Notes',kw:['note','chapter','subject','study'],mods:['notes'],obj:['notes','subjects'],data:['title','subject','note text'],tip:'A notes app or a shared document'},
+{id:'inventory',dom:'business',label:'Inventory tracking',name:'Stock Book',kw:['invent','stock','item','product','suppl'],mods:['inventory'],obj:['items','quantities','suppliers'],data:['item','quantity','price','supplier'],tip:'A spreadsheet with item, quantity and price columns'},
+{id:'sales',dom:'business',label:'Sales tracking',name:'Sales Book',kw:['sale','sell','revenue','order','income'],mods:['sales','inventory'],obj:['sales','items','amounts'],data:['date','item','quantity','amount'],tip:'A spreadsheet of sales'},
+{id:'customers',dom:'business',label:'Customer organisation',name:'Customer Book',kw:['customer','client','contact'],mods:['customers'],obj:['customers','contact details'],data:['name','phone','notes'],tip:'Your phone contacts or a spreadsheet'},
+{id:'planning',dom:'personal',label:'Daily planning and tasks',name:'My Day',kw:['todo','task','plan','schedul','habit','routine'],mods:['tasks','reminders'],obj:['tasks','dates'],data:['task','due date','reminder time'],tip:'A simple to-do list'},
+{id:'reminders',dom:'personal',label:'Reminders',name:'My Reminders',kw:['remind'],mods:['reminders'],obj:['reminders','dates'],data:['reminder','date and time'],tip:'Your phone’s built-in reminders app'}
+];
+const DOMS={student:'Students',business:'Small business',personal:'Personal life and planning'};
+const DW={student:['student','exam','school','class','homework','study','nda','college','teacher'],business:['shop','business','store','owner','customer','sell','stock','client'],personal:[]};
+const AV=[['organis','organise'],['organiz','organise'],['track','track'],['remind','get reminders'],['creat','create'],['plan','plan'],['review','review'],['revis','revise'],['record','record'],['sell','sell'],['manag','manage'],['practi','practise'],['search','search'],['sort','sort']];
+function analyze(text,forced){
+ const toks=text.toLowerCase().match(/[a-z]+/g)||[];
+ let sc=TYPES.map(t=>({t,n:t.kw.filter(k=>toks.some(w=>w.startsWith(k))).length})).filter(x=>x.n>0).sort((a,b)=>b.n-a.n);
+ if(forced)sc=[{t:forced,n:1}];
+ if(!sc.length)return{text,clarify:true};
+ const all=sc.map(x=>x.t);
+ const shown=all.filter(t=>!all.some(o=>o!==t&&o.mods.length>t.mods.length&&t.mods.every(m=>o.mods.includes(m))));
+ const mods=[...new Set(all.flatMap(t=>t.mods))];
+ const ds={student:0,business:0,personal:0};sc.forEach(x=>ds[x.t.dom]+=x.n);
+ for(const d in DW)DW[d].forEach(k=>{if(toks.some(w=>w.startsWith(k)))ds[d]++});
+ const dom=Object.keys(ds).sort((a,b)=>ds[b]-ds[a])[0];
+ const acts=[...new Set(AV.filter(([k])=>toks.some(w=>w.startsWith(k))).map(a=>a[1]))];
+ const n=mods.length,names=mods.map(m=>M[m].name.toLowerCase()).join(', ');
+ let size=n<=1?'simple':n<=3?'moderate':'complex';
+ const forcedMod=all.find(t=>t.min&&size==='simple');
+ if(forcedMod)size='moderate';
+ const tip=(shown[0].tip||'A simple list');
+ const why=forcedMod?forcedMod.why:size==='simple'?`This looks like one list with a few fields. ${tip} would do the job. If you still want search, filters and export in one place, Mosaic can build a one-module app.`:size==='moderate'?`Your problem has ${n} connected parts (${names}). A few linked modules fit better than one list, and you don’t need anything bigger.`:`This has several workflows (${names}). A fuller personalised app is justified. You can remove modules you don’t need.`;
+ return{text,dom,types:shown,objs:[...new Set(shown.flatMap(t=>t.obj))],acts:acts.length?acts:['add','view','search'],data:[...new Set(shown.flatMap(t=>t.data))],mods,size,why,name:shown[0].name};
+}
+
+/* ---------- shared import/export ---------- */
+function csvParse(s){const rows=[];let r=[],c='',q=false;for(let i=0;i<s.length;i++){const ch=s[i];if(q){if(ch=='"'){if(s[i+1]=='"'){c+='"';i++}else q=false}else c+=ch}else if(ch=='"')q=true;else if(ch==',')(r.push(c),c='');else if(ch=='\n'||ch=='\r'){if(ch=='\r'&&s[i+1]=='\n')i++;r.push(c);rows.push(r);r=[];c=''}else c+=ch}if(c!==''||r.length){r.push(c);rows.push(r)}return rows.filter(x=>x.some(v=>v.trim()!==''))}
+const csvOut=(rows,keys)=>[keys.join(','),...rows.map(r=>keys.map(k=>{const v=String(r[k]??'');return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(','))].join('\n');
+function parseData(txt){txt=(txt||'').trim();if(!txt)throw Error('Nothing to import. Choose a file or paste data.');
+ if(/^[\[{]/.test(txt)){let j;try{j=JSON.parse(txt)}catch(e){throw Error('This is not valid JSON.')}if(!Array.isArray(j))throw Error('JSON must be a list of items, like [ {...}, {...} ].');return j}
+ const rows=csvParse(txt);if(rows.length<2)throw Error('CSV needs a header row and at least one data row.');
+ const h=rows[0].map(x=>x.trim());return rows.slice(1).map(r=>Object.fromEntries(h.map((k,i)=>[k,r[i]??''])))}
+function mapRows(m,raw){const ad=AD(m),res={ok:[],bad:[]};raw.forEach((o,i)=>{
+ if(!o||typeof o!=='object'||Array.isArray(o)){res.bad.push(`Row ${i+1}: not a record`);return}
+ const lk={};Object.keys(o).forEach(k=>lk[k.trim().toLowerCase()]=o[k]);
+ const r={};ad.fields.forEach(([k,l])=>{const v=lk[k.toLowerCase()]??lk[l.toLowerCase()];r[k]=v==null?'':String(v).trim()});
+ const miss=ad.fields.filter(f=>f[2]&&!r[f[0]]).map(f=>f[1]);
+ if(miss.length)res.bad.push(`Row ${i+1}: missing ${miss.join(', ')}`);else res.ok.push(r)});return res}
+const newQ=r=>{const a=/^\d{4}-\d{2}-\d{2}$/.test(r.added||'')?r.added:today();return{id:uid(),question:r.question,subject:r.subject||'',correct:r.correct||'',mine:r.mine||'',similar:r.similar||'',added:a,reviews:sched(a)}};
+const byTitle=t=>D('songs').find(s=>s.title.toLowerCase()===t.toLowerCase());
+function AD(m){
+ if(m==='playlists')return{fields:[['name','Name',1],['songs','Songs']],rows:()=>D(m).map(p=>({name:p.name,songs:p.songs.map(id=>(D('songs').find(s=>s.id===id)||{}).title).filter(Boolean).join('; ')})),add:rows=>rows.forEach(r=>D(m).push({id:uid(),name:r.name,songs:(r.songs?r.songs.split(/\s*;\s*/):[]).map(t=>(byTitle(t)||{}).id).filter(Boolean)}))};
+ if(m==='mistakes')return{fields:MF,rows:()=>D(m).map(({id,reviews,...r})=>r),add:rows=>rows.forEach(r=>D(m).push(newQ(r)))};
+ const t=T[m];return{fields:t.fields,rows:()=>D(m).map(r=>Object.fromEntries(t.fields.map(f=>[f[0],r[f[0]]??'']))),add:rows=>rows.forEach(r=>D(m).push({id:uid(),...r,done:false}))};
+}
+function dl(name,text,type){try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();a.remove()}catch(e){}}
+const msg=t=>{const e=$('#pmsg');if(e)e.textContent=t};
+function ioPanel(m){const p=ui.panel;if(!p||p.m!==m)return'';
+ if(p.mode==='export')return`<div class="box"><div class="row"><b>Export</b>${m==='*'?'':'<button data-a="exp" data-f="csv">CSV</button>'}<button data-a="exp" data-f="json">JSON</button><button data-a="closep">Close</button></div>${p.text?`<textarea id="outx" rows="6" readonly>${esc(p.text)}</textarea><div class="row"><button class="btn" data-a="dl">Download file</button><button data-a="cp">Copy</button></div><p class="sm mut">If Download does nothing in your viewer, use Copy and paste into a file.</p>`:'<p class="sm mut">Choose a format.</p>'}<div id="pmsg" class="sm mut"></div></div>`;
+ const pv=p.prev,fs=AD(m).fields;
+ return`<div class="box"><div class="row"><b>Import</b><button data-a="closep">Close</button></div><input type="file" accept=".csv,.json,text/csv,application/json" data-ch="file"><p class="sm mut">Or paste CSV or JSON:</p><textarea id="inx" rows="4">${esc(p.text||'')}</textarea><button data-a="prev">Preview</button>${p.err?`<div class="err">${esc(p.err)}</div>`:''}${pv?`<p class="sm"><b>${pv.ok.length}</b> rows ready${pv.bad.length?`, ${pv.bad.length} skipped`:''}.</p>${pv.bad.length?`<div class="err">${pv.bad.slice(0,5).map(esc).join('<br>')}</div>`:''}${pv.ok.length?`<div class="scroll"><table><tr>${fs.map(f=>`<th>${esc(f[1])}</th>`).join('')}</tr>${pv.ok.slice(0,5).map(r=>`<tr>${fs.map(f=>`<td>${esc(String(r[f[0]]).slice(0,30))}</td>`).join('')}</tr>`).join('')}</table></div><p></p><button class="btn" data-a="doimp">Import ${pv.ok.length} rows</button>`:''}`:''}</div>`}
+const ioBtns=m=>`<button data-a="imp" data-m="${m}">Import</button><button data-a="expo" data-m="${m}">Export</button>`;
+
+/* ---------- generic table modules ---------- */
+function formHTML(m,fs){return`<form data-f="add" data-m="${m}" class="stack">${fs.filter(f=>!['added','songs'].includes(f[0])).map(f=>{const[k,l,req,ty]=f;let inp;
+ if(ty==='long')inp=`<textarea name="${k}" rows="2"></textarea>`;
+ else if(ty==='playlist')inp=`<select name="${k}"><option value="">None</option>${D('playlists').map(p=>`<option>${esc(p.name)}</option>`).join('')}</select>`;
+ else inp=`<input name="${k}" type="${ty||'text'}"${ty==='number'?' step="any"':''}>`;
+ return`<label>${l}${req?' *':''}</label>${inp}`}).join('')}<button class="btn">Add</button><div class="err"></div></form>`}
+function isDue(t,r){return t.dueField&&!r.done&&r[t.dueField]&&r[t.dueField]<=nowL()}
+function listHTML(m){const t=T[m];let rows=[...D(m)];const q=(ui.q[m]||'').toLowerCase();
+ if(t.sort)rows.sort((a,b)=>String(a[t.sort]).localeCompare(String(b[t.sort])));else rows.reverse();
+ (t.filter||[]).forEach(k=>{const v=ui.f[m+'.'+k];if(v)rows=rows.filter(r=>r[k]===v)});
+ if(q)rows=rows.filter(r=>t.fields.some(f=>String(r[f[0]]||'').toLowerCase().includes(q)));
+ if(!rows.length)return`<p class="mut">${D(m).length?'No matches. Clear the search or filters.':`No ${t.name.toLowerCase()} yet. Add one above or import a file.`}</p>`;
+ const sum=t.sum?`<p class="sm"><b>Total ${t.sum}:</b> ${rows.reduce((a,r)=>a+(Number(r[t.sum])||0),0).toLocaleString()}</p>`:'';
+ return sum+rows.map(r=>`<div class="item${r.done?' done':''}"><div class="grow"><b>${esc(r[t.primary])}</b>${isDue(t,r)?'<span class="tag">Due</span>':''}<div class="mut sm">${t.fields.filter(f=>f[0]!==t.primary&&r[f[0]]).map(f=>{const v=esc(String(r[f[0]]).slice(0,140));return['number','date','datetime-local'].includes(f[3])?`${f[1]}: ${v.replace('T',' ')}`:f[3]==='playlist'?'♫ '+v:v}).join(' · ')}</div></div>${t.check?`<button data-a="chk" data-m="${m}" data-id="${r.id}">${r.done?'Undo':'Done'}</button>`:''}<button data-a="del" data-m="${m}" data-id="${r.id}" aria-label="Delete">✕</button></div>`).join('')}
+function tableView(m){const t=T[m];const sel=(t.filter||[]).map(k=>{const vals=[...new Set(D(m).map(r=>r[k]).filter(Boolean))].sort();const f=t.fields.find(x=>x[0]===k);return vals.length?`<select data-ch="f" data-m="${m}" data-k="${k}" style="width:auto"><option value="">All ${f[1].toLowerCase()}s</option>${vals.map(v=>`<option${ui.f[m+'.'+k]===v?' selected':''}>${esc(v)}</option>`).join('')}</select>`:''}).join('');
+ return`<p class="mut sm">${t.desc}</p>${formHTML(m,t.fields)}<h2>Your ${t.name.toLowerCase()}</h2><input data-in="q" data-m="${m}" placeholder="Search" value="${esc(ui.q[m]||'')}"><div class="row">${sel}${ioBtns(m)}</div>${ioPanel(m)}<div id="list">${listHTML(m)}</div>`}
+
+/* ---------- playlists ---------- */
+function plSongs(p){const q=ui.plq.toLowerCase();const s=D('songs').filter(x=>!q||(x.title+' '+x.artist).toLowerCase().includes(q)).sort((a,b)=>a.title.localeCompare(b.title));
+ return s.length?s.map(x=>`<label class="pick"><input type="checkbox" data-ch="plsong" data-id="${p.id}" data-s="${x.id}"${p.songs.includes(x.id)?' checked':''}><span>${esc(x.title)}<span class="mut sm"> ${esc(x.artist)}</span></span></label>`).join(''):'<p class="mut sm">No songs found. Add songs in the Songs tab first.</p>'}
+function plView(){const P=D('playlists');
+ return`<p class="mut sm">${M.playlists.desc}</p>${formHTML('playlists',[['name','Playlist name',1]])}<div class="row"><h2 style="margin:0" class="grow">Your playlists</h2>${ioBtns('playlists')}</div>${ioPanel('playlists')}`+(P.length?P.map(p=>{const o=ui.open===p.id;return`<div class="card"><div class="row"><b class="grow">${esc(p.name)}</b><span class="mut sm">${p.songs.length} songs</span></div>${o?`<label>Rename</label><input data-in="plren" data-id="${p.id}" value="${esc(p.name)}"><input data-in="plq" placeholder="Search your songs" value="${esc(ui.plq)}"><div id="plsongs">${plSongs(p)}</div>`:`<div class="mut sm">${esc(p.songs.map(id=>(D('songs').find(s=>s.id===id)||{}).title).filter(Boolean).slice(0,5).join(', ')||'Empty playlist')}</div>`}<div class="row"><button data-a="plopen" data-id="${p.id}">${o?'Close':'Edit songs'}</button><button data-a="del" data-m="playlists" data-id="${p.id}">Delete</button></div></div>`}).join(''):'<p class="mut">No playlists yet. Create one above.</p>')}
+
+/* ---------- mistakes ---------- */
+function dueQ(){return D('mistakes').map(q=>({q,r:q.reviews.find(r=>!r.done)})).filter(x=>x.r&&x.r.due<=today())}
+function mView(){const due=dueQ();
+ return`<p class="mut sm">${M.mistakes.desc}</p><h2>Review today (${due.length})</h2>`+(due.length?due.map(({q,r})=>`<div class="card"><div class="mut sm">Day ${r.d} review · ${esc(q.subject||'No subject')}</div><p>${esc(q.question)}</p>${q.similar?`<p class="sm"><b>Similar practice:</b> ${esc(q.similar)}</p>`:''}<details><summary>Show correct answer</summary><p>${esc(q.correct||'No answer saved')}</p></details><div class="row"><button class="btn" data-a="mok" data-id="${q.id}">Got it right</button><button data-a="mbad" data-id="${q.id}">Still wrong</button></div></div>`).join(''):'<p class="mut">Nothing due. Reviews appear 3, 7 and 14 days after a mistake.</p>')+
+ `<h2>Add a mistake</h2>${formHTML('mistakes',MF)}<div class="row"><h2 style="margin:0" class="grow">All mistakes (${D('mistakes').length})</h2>${ioBtns('mistakes')}</div>${ioPanel('mistakes')}`+
+ (D('mistakes').length?[...D('mistakes')].reverse().map(q=>{const n=q.reviews.find(r=>!r.done);return`<div class="item"><div class="grow"><b>${esc(q.question.slice(0,90))}</b><div class="mut sm">${esc(q.subject||'No subject')} · ${n?`next review ${n.due} (day ${n.d})`:'Mastered'}</div></div><button data-a="del" data-m="mistakes" data-id="${q.id}" aria-label="Delete">✕</button></div>`}).join(''):'<p class="mut">No mistakes recorded yet.</p>')}
+
+/* ---------- screens ---------- */
+const brand='<div class="brand"><span class="logo"><i></i><i></i><i></i><i></i></span>Mosaic</div>';
+function homeView(){return`${brand}<h1>What do you need an app for?</h1><form data-f="ask"><textarea name="ask" id="ask" rows="4" placeholder="Describe your problem in your own words…">${esc(ui.text)}</textarea><div class="err"></div><button class="btn">Continue</button></form><p></p><div class="mut sm">Try an example:</div><p>${['I want an app that organises my songs, creates playlists, and reminds me about my playlists','I keep getting questions wrong in my exam practice and want to revise them','I run a small shop and need to track stock and sales'].map(t=>`<button class="chip" data-a="ex" data-t="${esc(t)}">${esc(t.slice(0,48))}…</button>`).join('')}</p>`}
+function resultView(){const r=ui.res;
+ if(r.clarify)return`${brand}<h1>Let me check I understood</h1><p class="mut">I couldn’t tell what kind of problem this is. Which is closest?</p><p>${TYPES.map((t,i)=>`<button class="chip" data-a="force" data-i="${i}">${t.label}</button>`).join('')}</p><button data-a="back">Rewrite my description</button>`;
+ const L={simple:'Simple solution',moderate:'Moderate solution',complex:'Complex solution'};
+ return`${brand}<h1>Here is what I understood</h1><div class="card sm"><div><b>Domain:</b> ${DOMS[r.dom]}</div><div><b>Problem:</b> ${r.types.map(t=>t.label).join(' + ')}</div><div><b>Objects:</b> ${r.objs.join(', ')}</div><div><b>Actions:</b> ${r.acts.join(', ')}</div><div><b>Data needed:</b> ${r.data.join(', ')}</div></div><div class="card"><b>${L[r.size]}</b><p style="margin:6px 0 0">${esc(r.why)}</p></div><p class="mut sm">Mosaic uses built-in keyword rules here, not an AI model.</p><div class="row"><button class="btn" data-a="build">${r.size==='simple'?'Build a small app anyway':'Choose modules'}</button><button data-a="back">Change my answer</button></div>`}
+function pickView(){const rec=ui.res.mods,oth=Object.keys(M).filter(k=>!rec.includes(k));
+ const row=k=>`<label class="pick"><input type="checkbox" data-ch="pick" data-m="${k}"${ui.pick.includes(k)?' checked':''}><span style="color:var(--fg)"><b>${M[k].name}</b><br><span class="mut sm">${M[k].desc}</span></span></label>`;
+ return`${brand}<h1>Shape your app</h1><label>App name</label><input data-in="name" value="${esc(ui.name)}"><h2>Recommended modules</h2>${rec.map(row).join('')}<details><summary class="mut">Add other modules</summary>${oth.map(row).join('')}</details><div class="err" id="perr"></div><div class="row"><button class="btn" data-a="create">Create my workspace</button><button data-a="toresult">Back</button></div>`}
+function dueCount(){return['reminders','tasks'].reduce((n,m)=>(S.app.mods.includes(m)?n+D(m).filter(r=>isDue(T[m],r)).length:n),0)}
+function cnt(t){const n=t==='mistakes'?dueQ().length:(T[t]&&T[t].dueField)?D(t).filter(r=>isDue(T[t],r)).length:0;return n?` (${n})`:''}
+function homeTab(){const a=S.app;
+ const tiles=a.mods.map((m,i)=>{const n=m==='mistakes'?dueQ().length+' due':D(m).length+' saved';return`<button class="tile" style="border-left-color:var(--t${i%4+1})" data-a="tab" data-t="${m}"><b>${M[m].name}</b><br><span class="mut sm">${n}</span></button>`}).join('');
+ const due=['reminders','tasks'].filter(m=>a.mods.includes(m)).flatMap(m=>D(m).filter(r=>isDue(T[m],r)).map(r=>r.title));
+ return`<h1 style="font-size:24px">${esc(a.name)}</h1><p class="mut sm">Built for: ${esc(a.problem)}</p><div class="tiles">${tiles}</div>${due.length?`<h2>Due now</h2>${due.slice(0,5).map(t=>`<div class="item">${esc(t)}</div>`).join('')}`:''}${a.final?'':`<div class="card"><b>Happy with it?</b><p class="sm mut" style="margin:6px 0">Finalize to turn this into your finished app: no builder settings, just your tools. You can edit it anytime.</p><button class="btn" data-a="final">Finalize my app</button></div>`}`}
+function settingsView(){return`<h2>App name</h2><input data-in="rename" value="${esc(S.app.name)}"><h2>Modules</h2><p class="mut sm">Removing a module hides it. Its data stays saved.</p>${Object.keys(M).map(k=>`<label class="pick"><input type="checkbox" data-ch="mod" data-m="${k}"${S.app.mods.includes(k)?' checked':''}><span style="color:var(--fg)">${M[k].name}</span></label>`).join('')}<h2>Your data</h2><p class="mut sm">Saved in this browser only. Back it up to move it elsewhere.</p><div class="row"><button data-a="backup">Back up everything (JSON)</button><button data-a="newapp">Start a new app</button></div>${ioPanel('*')}`}
+function workView(){const a=S.app,tabs=['home',...a.mods,...(a.final?[]:['settings'])];if(!tabs.includes(ui.tab))ui.tab=tabs[0];
+ const body=ui.tab==='home'?homeTab():ui.tab==='settings'?settingsView():ui.tab==='playlists'?plView():ui.tab==='mistakes'?mView():tableView(ui.tab);
+ const dc=dueCount()+(a.mods.includes('mistakes')?dueQ().length:0);
+ return`<div class="top"><b id="hname">${esc(a.name)}</b>${a.final?'<button class="chip" data-a="unfinal">Edit app</button>':'<span class="mut sm">Building · Mosaic</span>'}</div>${dc?`<div class="banner">${dc} item${dc>1?'s':''} due now</div>`:''}<nav class="tabs">${tabs.map(t=>`<button class="tab${t===ui.tab?' on':''}" data-a="tab" data-t="${t}">${t==='settings'?'Settings':t==='home'?'Home':M[t].name}${cnt(t)}</button>`).join('')}</nav><div class="wrap" style="padding-top:4px">${body}</div>`}
+function render(){const r=$('#app');if(S.app){r.className='';r.innerHTML=workView();return}r.className='wrap';r.innerHTML=ui.step==='pick'?pickView():ui.step==='result'?resultView():homeView()}
+
+/* ---------- events ---------- */
+const P_=()=>ui.panel;
+function doPrev(){const p=ui.panel;p.err='';p.prev=null;try{p.prev=mapRows(p.m,parseData(p.text))}catch(e){p.err=e.message}}
+const ACT={
+ ex:d=>{$('#ask').value=d.t},
+ back:()=>{ui.step='home';render()},
+ toresult:()=>{ui.step='result';render()},
+ force:d=>{ui.res=analyze(ui.text,TYPES[+d.i]);render()},
+ build:()=>{ui.pick=[...ui.res.mods];ui.name=ui.res.name;ui.step='pick';render()},
+ create:()=>{if(!ui.pick.length){$('#perr').textContent='Choose at least one module.';return}S.app={name:ui.name.trim()||'My Mosaic app',mods:ui.pick,problem:ui.text};ui.tab='home';save();render()},
+ tab:d=>{ui.tab=d.t;ui.panel=null;render()},
+ del:d=>{S.data[d.m]=D(d.m).filter(x=>x.id!==d.id);save();render()},
+ chk:d=>{const r=D(d.m).find(x=>x.id===d.id);if(r)r.done=!r.done;save();render()},
+ plopen:d=>{ui.open=ui.open===d.id?null:d.id;ui.plq='';render()},
+ mok:d=>{const q=D('mistakes').find(x=>x.id===d.id);const r=q&&q.reviews.find(x=>!x.done);if(r)r.done=true;save();render()},
+ mbad:d=>{const q=D('mistakes').find(x=>x.id===d.id);if(q){q.added=today();q.reviews=sched(today())}save();render()},
+ imp:d=>{ui.panel={m:d.m,mode:'import',text:''};render()},
+ expo:d=>{ui.panel={m:d.m,mode:'export',text:''};render()},
+ closep:()=>{ui.panel=null;render()},
+ exp:d=>{const p=ui.panel;p.fmt=d.f;if(p.m==='*')p.text=JSON.stringify(S.data,null,2);else{const a=AD(p.m),rows=a.rows();p.text=d.f==='json'?JSON.stringify(rows,null,2):csvOut(rows,a.fields.map(f=>f[0]))}render()},
+ dl:()=>{const p=ui.panel,json=p.fmt==='json';dl((p.m==='*'?'mosaic-backup':p.m)+(json?'.json':'.csv'),p.text,json?'application/json':'text/csv');msg('Download started.')},
+ cp:async()=>{const t=$('#outx');try{await navigator.clipboard.writeText(t.value);msg('Copied.')}catch(e){t.select();try{document.execCommand('copy');msg('Copied.')}catch(e2){msg('Select the text and copy it manually.')}}},
+ prev:()=>{ui.panel.text=$('#inx').value;doPrev();render()},
+ doimp:()=>{const p=ui.panel;AD(p.m).add(p.prev.ok);save();ui.panel=null;render()},
+ backup:()=>{ui.panel={m:'*',mode:'export',text:JSON.stringify(S.data,null,2),fmt:'json'};render()},
+ final:()=>{S.app.final=true;ui.tab='home';save();render()},
+ unfinal:()=>{S.app.final=false;render()},
+ newapp:()=>{S.app=null;ui.step='home';ui.text='';ui.panel=null;save();render()}
+};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&ACT[b.dataset.a])ACT[b.dataset.a](b.dataset)});
+document.addEventListener('submit',e=>{const f=e.target.closest('form');if(!f)return;e.preventDefault();
+ const o=Object.fromEntries(new FormData(f));Object.keys(o).forEach(k=>o[k]=String(o[k]).trim());const er=f.querySelector('.err');
+ if(f.dataset.f==='ask'){if(!o.ask){er.textContent='Describe your problem first.';return}ui.text=o.ask;ui.res=analyze(o.ask);ui.step='result';render();return}
+ const m=f.dataset.m,ad=AD(m),miss=ad.fields.filter(x=>x[2]&&!o[x[0]]&&x[0]!=='added');
+ if(miss.length){er.textContent='Please fill in: '+miss.map(x=>x[1]).join(', ');return}
+ if(m==='playlists')D(m).push({id:uid(),name:o.name,songs:[]});else if(m==='mistakes')D(m).push(newQ(o));else D(m).push({id:uid(),...o,done:false});
+ save();render()});
+document.addEventListener('input',e=>{const t=e.target,k=t.dataset.in;if(!k)return;
+ if(k==='q'){ui.q[t.dataset.m]=t.value;$('#list').innerHTML=listHTML(t.dataset.m)}
+ else if(k==='plq'){ui.plq=t.value;const p=D('playlists').find(x=>x.id===ui.open);if(p)$('#plsongs').innerHTML=plSongs(p)}
+ else if(k==='plren'){const p=D('playlists').find(x=>x.id===t.dataset.id);if(p){p.name=t.value;save()}}
+ else if(k==='name')ui.name=t.value;
+ else if(k==='rename'){S.app.name=t.value;save();$('#hname').textContent=t.value}});
+document.addEventListener('change',e=>{const t=e.target,k=t.dataset.ch;if(!k)return;
+ if(k==='f'){ui.f[t.dataset.m+'.'+t.dataset.k]=t.value;$('#list').innerHTML=listHTML(t.dataset.m)}
+ else if(k==='pick'){const m=t.dataset.m;ui.pick=t.checked?[...ui.pick,m]:ui.pick.filter(x=>x!==m)}
+ else if(k==='mod'){const m=t.dataset.m,a=S.app;if(t.checked)a.mods.push(m);else if(a.mods.length>1)a.mods=a.mods.filter(x=>x!==m);save();render()}
+ else if(k==='plsong'){const p=D('playlists').find(x=>x.id===t.dataset.id),s=t.dataset.s;if(p){p.songs=t.checked?[...p.songs,s]:p.songs.filter(x=>x!==s);save();render()}}
+ else if(k==='file'){const f=t.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{ui.panel.text=String(rd.result);doPrev();render()};rd.onerror=()=>{ui.panel.err='Could not read that file.';render()};rd.readAsText(f)}});
+render();
+</script></body></html>
